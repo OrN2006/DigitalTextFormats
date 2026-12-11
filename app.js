@@ -2,38 +2,6 @@ const STORAGE_KEY = "employee_message_templates_v1";
 
 const DEFAULT_DATA = {
   employees: [
-    {
-      id: "emp-1",
-      name: "דנה כהן",
-      templates: [
-        {
-          id: "tpl-1",
-          category: "תביעות",
-          text: "שלום, קיבלנו את פנייתך בנושא התביעה. המסמכים הועברו לבדיקה ונעדכן אותך בהקדם."
-        },
-        {
-          id: "tpl-2",
-          category: "גביה",
-          text: "שלום, תזכורת ידידותית כי יתרת החשבון לתשלום פתוחה. נשמח לסייע בכל שאלה."
-        }
-      ]
-    },
-    {
-      id: "emp-2",
-      name: "איתי לוי",
-      templates: [
-        {
-          id: "tpl-3",
-          category: "תביעות",
-          text: "היי, לצורך המשך הטיפול בתביעה יש לצרף אישור משטרה או צילום מסמך רלוונטי."
-        }
-      ]
-    },
-    {
-      id: "emp-3",
-      name: "נועה מזרחי",
-      templates: []
-    }
   ]
 };
 
