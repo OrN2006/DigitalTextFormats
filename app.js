@@ -66,6 +66,7 @@ const templateForm = document.getElementById("templateForm");
 const categorySelect = document.getElementById("categorySelect");
 const customCategoryGroup = document.getElementById("customCategoryGroup");
 const customCategoryInput = document.getElementById("customCategoryInput");
+const templateDescriptionInput = document.getElementById("templateDescriptionInput");
 const templateTextInput = document.getElementById("templateTextInput");
 const cancelModalBtn = document.getElementById("cancelModalBtn");
 
@@ -200,7 +201,8 @@ function renderWorkspace() {
   const filtered = emp.templates.filter(
     (tpl) =>
       tpl.text.toLowerCase().includes(query) ||
-      tpl.category.toLowerCase().includes(query)
+      tpl.category.toLowerCase().includes(query) ||
+      String(tpl.description || "").toLowerCase().includes(query)
   );
 
   categoriesContainer.innerHTML = "";
@@ -243,8 +245,15 @@ function renderWorkspace() {
       item.tabIndex = 0;
       item.title = "לחצו להעתקת התבנית";
 
+      const descriptionHtml = tpl.description
+        ? `<span class="template-desc">${escapeHtml(String(tpl.description))}</span>`
+        : "";
+
       item.innerHTML = `
-        <span class="template-text">${escapeHtml(tpl.text)}</span>
+        <div class="template-body">
+          ${descriptionHtml}
+          <span class="template-text">${escapeHtml(tpl.text)}</span>
+        </div>
         <div class="template-actions">
           <span class="copy-hint">לחץ להעתקה</span>
           <button
@@ -436,6 +445,7 @@ function openModal() {
   customCategoryInput.value = "";
   customCategoryGroup.style.display = "none";
   customCategoryInput.required = false;
+  templateDescriptionInput.value = "";
   templateTextInput.value = "";
   openModalEl(templateModal, categorySelect);
 }
@@ -461,6 +471,7 @@ templateForm.addEventListener("submit", (e) => {
   const selected = categorySelect.value;
   const category =
     selected === "other" ? customCategoryInput.value.trim() : selected;
+  const description = templateDescriptionInput.value.trim();
   const text = templateTextInput.value.trim();
 
   if (!category || !text) return;
@@ -468,6 +479,7 @@ templateForm.addEventListener("submit", (e) => {
   emp.templates.push({
     id: "tpl-" + Date.now(),
     category,
+    description,
     text
   });
 
