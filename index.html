@@ -45,7 +45,7 @@
           type="search"
           id="searchTemplatesInput"
           class="search-input"
-          placeholder="חיפוש לפי קטגוריה או טקסט הודעה..."
+          placeholder="חיפוש לפי קטגוריה, תיאור או טקסט הודעה..."
         />
       </div>
 
@@ -64,6 +64,7 @@
           <select id="categorySelect">
             <option value="תביעות">תביעות</option>
             <option value="גביה">גביה</option>
+            <option value="חיילים">חיילים</option>
             <option value="other">אחר</option>
           </select>
         </div>
@@ -74,6 +75,16 @@
             type="text"
             id="customCategoryInput"
             placeholder="לדוגמה: תיאום פגישה / ביטולים"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="templateDescriptionInput">תיאור התבנית (לא חובה)</label>
+          <input
+            type="text"
+            id="templateDescriptionInput"
+            maxlength="120"
+            placeholder="לדוגמה: מתי להשתמש בהודעה הזו"
           />
         </div>
 
@@ -94,9 +105,41 @@
     </div>
   </div>
 
+  <!-- מודאל שינוי שם עובד -->
+  <div id="renameModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+      <h3 id="renameTitle">שינוי שם עובד</h3>
+
+      <form id="renameForm">
+        <div class="form-group">
+          <label for="renameInput">שם חדש</label>
+          <input type="text" id="renameInput" required />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelRenameBtn" class="btn btn-secondary">ביטול</button>
+          <button type="submit" class="btn btn-primary">שמור</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- מודאל אישור מחיקת עובד -->
+  <div id="confirmModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <h3 id="confirmTitle">מחיקת עובד</h3>
+      <p id="confirmMessage" class="modal-text"></p>
+
+      <div class="modal-actions">
+        <button type="button" id="cancelConfirmBtn" class="btn btn-secondary">ביטול</button>
+        <button type="button" id="confirmDeleteBtn" class="btn btn-danger">מחק</button>
+      </div>
+    </div>
+  </div>
+
   <!-- חיווי העתקה -->
-  <div id="toast" class="toast">התבנית הועתקה ללוח</div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>
-            </html>
+</html>

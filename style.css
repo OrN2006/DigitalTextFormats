@@ -77,7 +77,6 @@ body {
   padding: 22px 20px;
   border-radius: 6px 6px 18px 6px;
   box-shadow: var(--shadow-note);
-  cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -110,7 +109,70 @@ body {
   box-shadow: var(--shadow-note-hover);
 }
 
+.note-main {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.note-main:focus-visible,
+.note-action:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.note-actions {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.sticky-note:hover .note-actions,
+.sticky-note:focus-within .note-actions {
+  opacity: 1;
+}
+
+.note-action {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--text-main);
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.note-action:hover {
+  background: #fff;
+}
+
+.note-action.danger:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
 .note-pin {
+  display: block;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -119,6 +181,7 @@ body {
 }
 
 .note-name {
+  display: block;
   font-size: 1.35rem;
   font-weight: 700;
   text-align: center;
@@ -127,6 +190,7 @@ body {
 }
 
 .note-meta {
+  display: block;
   font-size: 0.85rem;
   color: rgba(17, 24, 39, 0.72);
   text-align: center;
@@ -208,6 +272,15 @@ body {
   background: #e5e7eb;
 }
 
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-danger:hover {
+  background: #b91c1c;
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -276,8 +349,23 @@ body {
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.06);
 }
 
-.template-text {
+.template-body {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.template-desc {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.4;
+  color: black;
+}
+
+.template-text {
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
@@ -361,6 +449,32 @@ body {
   transform: translateX(-50%) translateY(0);
 }
 
+.toast.has-action {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-inline-end: 10px;
+}
+
+.toast.has-action.show {
+  pointer-events: auto;
+}
+
+.toast-action {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 14px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toast-action:hover {
+  background: #e5e7eb;
+}
+
 /* מודאל הוספת תבנית */
 .modal-backdrop {
   position: fixed;
@@ -389,6 +503,12 @@ body {
 .modal h3 {
   margin: 0 0 18px;
   font-size: 1.3rem;
+}
+
+.modal-text {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--text-muted);
 }
 
 .form-group {
@@ -423,4 +543,28 @@ body {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 20px;
+}
+
+/* מסכי מגע: אין ריחוף, לכן הכפתורים תמיד גלויים */
+@media (hover: none) {
+  .note-actions,
+  .copy-hint {
+    opacity: 1;
+  }
+
+  .delete-btn {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+
+  .sticky-note,
+  .sticky-note:hover {
+    transform: none !important;
+  }
 }

@@ -2,40 +2,23 @@ const STORAGE_KEY = "employee_message_templates_v1";
 
 const DEFAULT_DATA = {
   employees: [
-    {
-      id: "emp-1",
-      name: "דנה כהן",
-      templates: [
-        {
-          id: "tpl-1",
-          category: "תביעות",
-          text: "שלום, קיבלנו את פנייתך בנושא התביעה. המסמכים הועברו לבדיקה ונעדכן אותך בהקדם."
-        },
-        {
-          id: "tpl-2",
-          category: "גביה",
-          text: "שלום, תזכורת ידידותית כי יתרת החשבון לתשלום פתוחה. נשמח לסייע בכל שאלה."
-        }
-      ]
-    },
-    {
-      id: "emp-2",
-      name: "איתי לוי",
-      templates: [
-        {
-          id: "tpl-3",
-          category: "תביעות",
-          text: "היי, לצורך המשך הטיפול בתביעה יש לצרף אישור משטרה או צילום מסמך רלוונטי."
-        }
-      ]
-    },
-    {
-      id: "emp-3",
-      name: "נועה מזרחי",
-      templates: []
-    }
   ]
 };
+
+// מוודא שהמבנה של הנתונים תקין (למשל עובד בלי רשימת תבניות)
+function normalizeState(data) {
+  const employees = Array.isArray(data?.employees) ? data.employees : [];
+  return {
+    employees: employees
+      .filter((emp) => emp && typeof emp === "object")
+      .map((emp, i) => ({
+        ...emp,
+        id: emp.id || "emp-" + Date.now() + "-" + i,
+        name: String(emp.name ?? ""),
+        templates: Array.isArray(emp.templates) ? emp.templates : []
+      }))
+  };
+}
 
 function loadState() {
   try {
@@ -44,18 +27,25 @@ function loadState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_DATA));
       return structuredClone(DEFAULT_DATA);
     }
-    return JSON.parse(raw);
+    return normalizeState(JSON.parse(raw));
   } catch {
     return structuredClone(DEFAULT_DATA);
   }
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    showToast("לא ניתן לשמור את השינויים בדפדפן");
+  }
 }
 
 let state = loadState();
 let activeEmployeeId = null;
+let renamingEmployeeId = null;
+let deletingEmployeeId = null;
+let lastFocusedEl = null;
 let toastTimer = null;
 
 // אלמנטים ב-DOM
@@ -76,21 +66,70 @@ const templateForm = document.getElementById("templateForm");
 const categorySelect = document.getElementById("categorySelect");
 const customCategoryGroup = document.getElementById("customCategoryGroup");
 const customCategoryInput = document.getElementById("customCategoryInput");
+const templateDescriptionInput = document.getElementById("templateDescriptionInput");
 const templateTextInput = document.getElementById("templateTextInput");
 const cancelModalBtn = document.getElementById("cancelModalBtn");
+
+const renameModal = document.getElementById("renameModal");
+const renameForm = document.getElementById("renameForm");
+const renameInput = document.getElementById("renameInput");
+const cancelRenameBtn = document.getElementById("cancelRenameBtn");
+
+const confirmModal = document.getElementById("confirmModal");
+const confirmMessage = document.getElementById("confirmMessage");
+const cancelConfirmBtn = document.getElementById("cancelConfirmBtn");
+const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
+
 const toastEl = document.getElementById("toast");
 
-function showToast(message) {
+// חיווי קופץ. אפשר להוסיף כפתור פעולה (למשל "ביטול") שמבצע onAction
+function showToast(message, options = {}) {
+  const { actionLabel, onAction, duration } = options;
+
   toastEl.textContent = message;
+  toastEl.classList.toggle("has-action", Boolean(actionLabel && onAction));
+
+  if (actionLabel && onAction) {
+    const actionBtn = document.createElement("button");
+    actionBtn.type = "button";
+    actionBtn.className = "toast-action";
+    actionBtn.textContent = actionLabel;
+    actionBtn.addEventListener("click", () => {
+      hideToast();
+      onAction();
+    });
+    toastEl.appendChild(actionBtn);
+  }
+
   toastEl.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toastEl.classList.remove("show");
-  }, 1800);
+  toastTimer = setTimeout(hideToast, duration ?? (actionLabel ? 6000 : 1800));
+}
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  toastEl.classList.remove("show");
 }
 
 function getActiveEmployee() {
   return state.employees.find((emp) => emp.id === activeEmployeeId) || null;
+}
+
+// פתיחה וסגירה כלליות של מודאלים (כולל החזרת הפוקוס)
+function openModalEl(modal, focusEl) {
+  lastFocusedEl = document.activeElement;
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  if (focusEl) focusEl.focus();
+}
+
+function closeModalEl(modal) {
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  if (lastFocusedEl && document.contains(lastFocusedEl)) {
+    lastFocusedEl.focus();
+  }
+  lastFocusedEl = null;
 }
 
 // רינדור פתקוני העובדים בעמוד הבית
@@ -98,29 +137,37 @@ function renderEmployeesHome() {
   notesGrid.innerHTML = "";
 
   state.employees.forEach((emp) => {
-    const note = document.createElement("article");
+    const note = document.createElement("div");
     note.className = "sticky-note";
-    note.tabIndex = 0;
-    note.setAttribute("role", "button");
-    note.setAttribute("aria-label", `פתח עמוד תבניות של ${emp.name}`);
+    note.dataset.id = emp.id;
 
     const count = emp.templates.length;
     const countLabel =
       count === 0 ? "אין תבניות עדיין" : count === 1 ? "תבנית אחת" : `${count} תבניות`;
 
+    const safeName = escapeHtml(emp.name);
+
     note.innerHTML = `
-      <div class="note-pin"></div>
-      <div class="note-name">${escapeHtml(emp.name)}</div>
-      <div class="note-meta">${countLabel}</div>
+      <button type="button" class="note-main" aria-label="פתח עמוד תבניות של ${safeName}">
+        <span class="note-pin"></span>
+        <span class="note-name">${safeName}</span>
+        <span class="note-meta">${countLabel}</span>
+      </button>
+      <div class="note-actions">
+        <button type="button" class="note-action rename-btn" title="שינוי שם" aria-label="שינוי שם של ${safeName}">✎</button>
+        <button type="button" class="note-action danger delete-note-btn" title="מחק עובד" aria-label="מחק את ${safeName}">✕</button>
+      </div>
     `;
 
-    note.addEventListener("click", () => openEmployeeWorkspace(emp.id));
-    note.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        openEmployeeWorkspace(emp.id);
-      }
-    });
+    note
+      .querySelector(".note-main")
+      .addEventListener("click", () => openEmployeeWorkspace(emp.id));
+    note
+      .querySelector(".rename-btn")
+      .addEventListener("click", () => openRenameModal(emp.id));
+    note
+      .querySelector(".delete-note-btn")
+      .addEventListener("click", () => openDeleteEmployeeConfirm(emp.id));
 
     notesGrid.appendChild(note);
   });
@@ -154,7 +201,8 @@ function renderWorkspace() {
   const filtered = emp.templates.filter(
     (tpl) =>
       tpl.text.toLowerCase().includes(query) ||
-      tpl.category.toLowerCase().includes(query)
+      tpl.category.toLowerCase().includes(query) ||
+      String(tpl.description || "").toLowerCase().includes(query)
   );
 
   categoriesContainer.innerHTML = "";
@@ -197,8 +245,15 @@ function renderWorkspace() {
       item.tabIndex = 0;
       item.title = "לחצו להעתקת התבנית";
 
+      const descriptionHtml = tpl.description
+        ? `<span class="template-desc">${escapeHtml(String(tpl.description))}</span>`
+        : "";
+
       item.innerHTML = `
-        <span class="template-text">${escapeHtml(tpl.text)}</span>
+        <div class="template-body">
+          ${descriptionHtml}
+          <span class="template-text">${escapeHtml(tpl.text)}</span>
+        </div>
         <div class="template-actions">
           <span class="copy-hint">לחץ להעתקה</span>
           <button
@@ -217,6 +272,8 @@ function renderWorkspace() {
       });
 
       item.addEventListener("keydown", async (e) => {
+        // מתעלמים מלחיצות מקלדת שמגיעות מכפתור המחיקה עצמו
+        if (e.target !== item) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           await copyTextToClipboard(tpl.text);
@@ -253,14 +310,33 @@ async function copyTextToClipboard(text) {
   }
 }
 
+// מחיקת תבנית, עם אפשרות ביטול (שחזור לאותו מקום ברשימה)
 function deleteTemplate(templateId) {
   const emp = getActiveEmployee();
   if (!emp) return;
 
-  emp.templates = emp.templates.filter((tpl) => tpl.id !== templateId);
+  const index = emp.templates.findIndex((tpl) => tpl.id === templateId);
+  if (index === -1) return;
+
+  const employeeId = emp.id;
+  const [removed] = emp.templates.splice(index, 1);
   saveState();
   renderWorkspace();
-  showToast("התבנית נמחקה");
+
+  showToast("התבנית נמחקה", {
+    actionLabel: "ביטול",
+    onAction: () => {
+      const target = state.employees.find((e) => e.id === employeeId);
+      if (!target) return;
+
+      target.templates.splice(Math.min(index, target.templates.length), 0, removed);
+      saveState();
+      if (activeEmployeeId === employeeId) {
+        renderWorkspace();
+      }
+      showToast("התבנית שוחזרה");
+    }
+  });
 }
 
 // הוספת עובד חדש
@@ -280,21 +356,102 @@ addEmployeeForm.addEventListener("submit", (e) => {
   showToast(`נוסף פתקון עבור ${name}`);
 });
 
+// שינוי שם עובד
+function openRenameModal(employeeId) {
+  const emp = state.employees.find((e) => e.id === employeeId);
+  if (!emp) return;
+
+  renamingEmployeeId = employeeId;
+  renameInput.value = emp.name;
+  openModalEl(renameModal, renameInput);
+  renameInput.select();
+}
+
+renameForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const emp = state.employees.find((x) => x.id === renamingEmployeeId);
+  const newName = renameInput.value.trim();
+  if (!emp || !newName) return;
+
+  const employeeId = emp.id;
+  const changed = newName !== emp.name;
+  emp.name = newName;
+  renamingEmployeeId = null;
+
+  if (changed) saveState();
+  closeModalEl(renameModal);
+  renderEmployeesHome();
+
+  // מחזירים את הפוקוס לפתקון שהשם שלו שונה (הרינדור יוצר אותו מחדש)
+  const noteBtn = notesGrid.querySelector(`[data-id="${employeeId}"] .note-main`);
+  if (noteBtn) noteBtn.focus();
+
+  if (changed) showToast(`השם שונה ל-${newName}`);
+});
+
+cancelRenameBtn.addEventListener("click", () => {
+  renamingEmployeeId = null;
+  closeModalEl(renameModal);
+});
+
+// מחיקת עובד: אישור ואז ביטול אפשרי
+function openDeleteEmployeeConfirm(employeeId) {
+  const emp = state.employees.find((e) => e.id === employeeId);
+  if (!emp) return;
+
+  deletingEmployeeId = employeeId;
+  const count = emp.templates.length;
+  const templatesNote =
+    count === 0
+      ? ""
+      : count === 1
+        ? " גם התבנית שלו תימחק."
+        : ` גם ${count} התבניות שלו יימחקו.`;
+
+  confirmMessage.textContent = `למחוק את ${emp.name}?${templatesNote}`;
+  openModalEl(confirmModal, cancelConfirmBtn);
+}
+
+confirmDeleteBtn.addEventListener("click", () => {
+  const index = state.employees.findIndex((e) => e.id === deletingEmployeeId);
+  deletingEmployeeId = null;
+  lastFocusedEl = null; // הפתקון נמחק, אין לאן להחזיר פוקוס
+  closeModalEl(confirmModal);
+  if (index === -1) return;
+
+  const [removed] = state.employees.splice(index, 1);
+  saveState();
+  renderEmployeesHome();
+
+  showToast(`${removed.name} נמחק`, {
+    actionLabel: "ביטול",
+    onAction: () => {
+      state.employees.splice(Math.min(index, state.employees.length), 0, removed);
+      saveState();
+      renderEmployeesHome();
+      showToast(`${removed.name} שוחזר`);
+    }
+  });
+});
+
+cancelConfirmBtn.addEventListener("click", () => {
+  deletingEmployeeId = null;
+  closeModalEl(confirmModal);
+});
+
 // פתיחה וסגירה של מודאל הוספת תבנית
 function openModal() {
   categorySelect.value = "תביעות";
   customCategoryInput.value = "";
   customCategoryGroup.style.display = "none";
   customCategoryInput.required = false;
+  templateDescriptionInput.value = "";
   templateTextInput.value = "";
-  templateModal.classList.add("open");
-  templateModal.setAttribute("aria-hidden", "false");
-  categorySelect.focus();
+  openModalEl(templateModal, categorySelect);
 }
 
 function closeModal() {
-  templateModal.classList.remove("open");
-  templateModal.setAttribute("aria-hidden", "true");
+  closeModalEl(templateModal);
 }
 
 categorySelect.addEventListener("change", () => {
@@ -314,6 +471,7 @@ templateForm.addEventListener("submit", (e) => {
   const selected = categorySelect.value;
   const category =
     selected === "other" ? customCategoryInput.value.trim() : selected;
+  const description = templateDescriptionInput.value.trim();
   const text = templateTextInput.value.trim();
 
   if (!category || !text) return;
@@ -321,6 +479,7 @@ templateForm.addEventListener("submit", (e) => {
   emp.templates.push({
     id: "tpl-" + Date.now(),
     category,
+    description,
     text
   });
 
@@ -330,16 +489,25 @@ templateForm.addEventListener("submit", (e) => {
   showToast("התבנית נוספה בהצלחה");
 });
 
-templateModal.addEventListener("click", (e) => {
-  if (e.target === templateModal) {
-    closeModal();
-  }
+// לחיצה על הרקע האפל סוגרת את המודאל
+document.querySelectorAll(".modal-backdrop").forEach((modal) => {
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) {
+      renamingEmployeeId = null;
+      deletingEmployeeId = null;
+      closeModalEl(modal);
+    }
+  });
 });
 
+// Escape סוגר כל מודאל פתוח
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && templateModal.classList.contains("open")) {
-    closeModal();
-  }
+  if (e.key !== "Escape") return;
+  document.querySelectorAll(".modal-backdrop.open").forEach((modal) => {
+    renamingEmployeeId = null;
+    deletingEmployeeId = null;
+    closeModalEl(modal);
+  });
 });
 
 function escapeHtml(str) {
