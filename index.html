@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>לוח תבניות הודעה לעובדים</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- עמוד הבית: פתקוני עובדים -->
+  <main id="homeView" class="home-view">
+    <header class="home-header">
+      <div>
+        <h1>פתקוני עובדים לתבניות הודעה</h1>
+        <p>לחצו על פתקון עובד כדי לפתוח את עמוד התבניות האישי שלו</p>
+      </div>
+
+      <form id="addEmployeeForm" class="add-employee-form">
+        <input
+          type="text"
+          id="newEmployeeName"
+          placeholder="שם עובד חדש..."
+          required
+        />
+        <button type="submit" class="btn btn-primary">+ הוסף עובד</button>
+      </form>
+    </header>
+
+    <section id="notesGrid" class="notes-grid"></section>
+  </main>
+
+  <!-- עמוד עבודה של עובד -->
+  <section id="workspaceView" class="workspace-view">
+    <div class="workspace-container">
+      <div class="workspace-topbar">
+        <div class="workspace-title-group">
+          <button id="backHomeBtn" class="btn btn-secondary">← חזרה לפתקונים</button>
+          <h2 id="employeeTitle"></h2>
+        </div>
+        <button id="openAddTemplateBtn" class="btn btn-primary">+ הוסף תבנית</button>
+      </div>
+
+      <div class="toolbar">
+        <input
+          type="search"
+          id="searchTemplatesInput"
+          class="search-input"
+          placeholder="חיפוש לפי קטגוריה או טקסט הודעה..."
+        />
+      </div>
+
+      <div id="categoriesContainer"></div>
+    </div>
+  </section>
+
+  <!-- מודאל הוספת תבנית -->
+  <div id="templateModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">הוספת תבנית הודעה</h3>
+
+      <form id="templateForm">
+        <div class="form-group">
+          <label for="categorySelect">בחירת קטגוריה</label>
+          <select id="categorySelect">
+            <option value="תביעות">תביעות</option>
+            <option value="גביה">גביה</option>
+            <option value="other">אחר</option>
+          </select>
+        </div>
+
+        <div id="customCategoryGroup" class="form-group" style="display: none;">
+          <label for="customCategoryInput">שם הקטגוריה</label>
+          <input
+            type="text"
+            id="customCategoryInput"
+            placeholder="לדוגמה: תיאום פגישה / ביטולים"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="templateTextInput">תוכן התבנית</label>
+          <textarea
+            id="templateTextInput"
+            placeholder="כתבו כאן את ההודעה הקבועה ללקוח..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelModalBtn" class="btn btn-secondary">ביטול</button>
+          <button type="submit" class="btn btn-primary">הוסף</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- חיווי העתקה -->
+  <div id="toast" class="toast">התבנית הועתקה ללוח</div>
+
+  <script src="app.js"></script>
+</body>
+            </html>
